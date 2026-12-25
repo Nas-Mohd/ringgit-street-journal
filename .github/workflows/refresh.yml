@@ -1,0 +1,66 @@
+# Daily refresh of the page: collect headlines, label the new ones, rebuild, publish.
+# Needs (Settings > Secrets and variables > Actions):
+#   secret   HF_TOKEN      read-only Hugging Face token for the model
+#   variable GCP_PROJECT   Google Cloud project that runs the GDELT query (free tier)
+#   variable GCP_PROVIDER  workload identity provider, projects/NUMBER/locations/global/...
+#   variable GCP_ACCOUNT   service account that may only run queries (setup_google.sh prints all three)
+# If any step fails, the page that is already online stays as it is.
+name: Daily refresh
+on:
+  schedule:
+    - cron: "17 22 * * *"      # 06:17 in Kuala Lumpur
+  workflow_dispatch:            # "Run workflow" button
+
+permissions: {}
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write           # save the new headlines and labels
+      id-token: write           # sign in to Google without a stored key
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: ${{ vars.GCP_PROJECT }}
+          workload_identity_provider: ${{ vars.GCP_PROVIDER }}
+          service_account: ${{ vars.GCP_ACCOUNT }}
+      - run: python scripts/monitor.py update
+        env:
+          MOLEFX_GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+          MOLEFX_DEVICE: cpu
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: data/monitor/site
+      - name: Save the new headlines and labels
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/monitor
+          git diff --cached --quiet || git commit -m "Refresh $(date -u +%F)"
+          git push
+
+  publish:
+    needs: refresh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.page.outputs.page_url }}
+    steps:
+      - id: page
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

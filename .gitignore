@@ -1,0 +1,8 @@
+data/monitor/site/
+data/monitor/site.tmp/
+data/monitor/raw_all.csv
+data/monitor/headlines_dedup*
+data/monitor/raw/.tmp_*
+__pycache__/
+gha-creds-*.json
+.DS_Store

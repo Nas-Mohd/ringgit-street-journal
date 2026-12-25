@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>The Ringgit Street Journal</title>
+<!-- Template for scripts/monitor.py build. Data: data/summary.js, and data/YYYY-MM.js per month.
+     Seismograph: one dot = one headline, stacked by day; good for the ringgit above the zero line,
+     bad below, no clear direction on the line. Height is a count of headlines, nothing else.
+     Page 2 (#today or #YYYY-MM-DD) is one day's headlines; the last day is the last 24 hours of news. -->
+<style>
+  :root {
+    color-scheme: light;
+    --desk: #6a4427; --paper: #e6dfcf; --sheet: #ebe5d7; --ink: #1c1a16; --soft: #565045; --rule: #b3aa95; --hair: #d5ccb7;
+    --good: #1b56b0; --bad: #c12e20; --flat: #787e7c; --hit: #d9d0ba;
+    /* the coffee table: long grain in dark and light streaks, plus board joints; drawn, no image */
+    --wood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='720'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0025 .055' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .13 0 0 0 0 .06 0 0 0 0 .02 2.6 0 0 0 -1.05'/%3E%3C/filter%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .32' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .8 0 0 0 0 .54 0 0 0 0 .32 1.7 0 0 0 -.8'/%3E%3C/filter%3E%3Crect width='1200' height='720' filter='url(%23a)' opacity='.75'/%3E%3Crect width='1200' height='720' filter='url(%23b)' opacity='.38'/%3E%3Cg fill='%23200e04' opacity='.6'%3E%3Crect y='0' width='1200' height='2.5'/%3E%3Crect y='240' width='1200' height='2.5'/%3E%3Crect y='480' width='1200' height='2.5'/%3E%3Crect x='410' width='2.5' height='240'/%3E%3Crect x='930' y='240' width='2.5' height='240'/%3E%3Crect x='190' y='480' width='2.5' height='240'/%3E%3C/g%3E%3C/svg%3E");
+    /* newsprint: fine grain and faint blotches, drawn by the browser, so there is no image to load */
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .28 0 0 0 0 .22 0 0 0 0 .12 .7 0 0 0 -.2'/%3E%3C/filter%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.03' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .24 0 0 0 0 .14 0.42 0 0 0 -.16'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23g)' opacity='.75'/%3E%3Crect width='260' height='260' filter='url(%23f)' opacity='.28'/%3E%3C/svg%3E");
+    --plate: "Bodoni 72", Didot, "Bodoni MT", "Playfair Display", Georgia, serif;
+    --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+    --inst: "DIN Alternate", Bahnschrift, "Roboto Condensed", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scrollbar-gutter: stable; }
+  body { margin: 0; position: relative; background: var(--wood) var(--desk); color: var(--ink); font: 16px/1.45 var(--inst); }
+  .stage { display: grid; overflow-x: clip; padding: 30px 40px 46px; perspective: 5000px; }
+  .page { grid-area: 1 / 1; position: relative; width: 100%; max-width: 1200px; margin: 0 auto; padding: 18px 30px 26px; background: var(--grain) var(--paper);
+    box-shadow: 2px 2px 0 #d0c7b3, 3px 3px 0 #a89f8b, 5px 5px 0 #cbc2ae, 6px 6px 0 #9c937f, 4px 12px 26px rgba(20,8,0,.55), 8px 26px 60px rgba(20,8,0,.4); transform-origin: 0 50%; backface-visibility: hidden; min-height: calc(100dvh - 76px); }
+  /* a cup of coffee and an old ring mark, where the window is wide enough to show the table */
+  .table { position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; display: none; }
+  .table svg { position: absolute; } .cup { width: 205px; left: calc(50% + 622px); top: 130px; } .ring { width: 170px; right: calc(50% + 640px); top: 560px; }
+  @media (min-width: 1480px) { .table { display: block; } }
+  .page[hidden] { display: none; }
+  .shade { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(90deg, rgba(20,18,10,.45), rgba(20,18,10,.08) 45%, rgba(20,18,10,.3)); z-index: 5; }
+  button, select, input { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: 0; padding: 0; }
+  :focus-visible { outline: 2px solid var(--good); outline-offset: 2px; }
+  h1, h2, p { margin: 0; font-weight: 400; }
+
+  /* nameplate with an "ear" on each side */
+  .top { display: grid; grid-template-columns: 172px 1fr 172px; align-items: center; gap: 16px; }
+  .plate { font-family: var(--plate); font-weight: 700; font-size: clamp(38px, 6.6vw, 84px); line-height: .95; letter-spacing: -.02em; text-align: center; margin: 0; }
+  .top .plate { text-wrap: balance; font-size: clamp(38px, 5.4vw, 72px); }
+  @media (min-width: 1100px) { .top .plate { white-space: nowrap; font-size: min(73px, calc((100vw - 540px) / 10.4)); } }  /* one line between the two boxes */
+  .ear { border: 1px solid var(--ink); padding: 8px 10px; text-align: center; min-height: 82px; display: flex; flex-direction: column; justify-content: center; }
+  .ear b { font: 700 27px/1.05 var(--serif); display: block; } .ear span { color: var(--soft); font-size: 13px; line-height: 1.25; }
+  .top .ear { align-self: stretch; }
+  /* The exchange rate is the one solid block and the one italic on the page. */
+  .ear.rate { background: var(--ink); padding: 8px 10px 9px; } .ear.rate b { font: italic 700 clamp(34px, 3.7vw, 46px)/1 var(--plate); color: #f4ecd9; letter-spacing: .005em; font-variant-numeric: lining-nums; }
+  .ear.rate span { color: #d2d0c4; margin-top: 4px; }
+  button.ear:hover { background: var(--hit); } .ear svg { width: 78px; margin: 0 auto -2px; display: block; }
+  .line { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 12px; border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); min-height: 42px; font-family: var(--serif); font-size: 15px; }
+  .line > :last-child { justify-self: end; }
+  .nav { display: flex; align-items: center; }
+  .nav button { width: 38px; height: 38px; font-size: 22px; } .nav button:disabled { opacity: .25; cursor: default; }
+  .nav select { height: 38px; border: 0; background: none; text-align: center; font-weight: 700; }
+  .turn { font-weight: 700; min-height: 38px; } .turn:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .banner { font-family: var(--serif); font-weight: 900; font-size: clamp(30px, 3.95vw, 50px); line-height: 1.02; letter-spacing: -.028em; text-align: center; text-wrap: balance; padding: 16px 0 15px; }
+  /* folded corner: the other way to turn the page */
+  .fold { position: absolute; right: 0; bottom: 0; width: 58px; height: 58px; padding: 0; background: linear-gradient(135deg, #f3ecdb 0 46%, #c6bda8 50%, #cfc5b0 50.5%); box-shadow: -3px -3px 7px rgba(30,28,20,.16); transition: width .25s, height .25s; }
+  .fold:hover, .fold:focus-visible { width: 78px; height: 78px; }
+
+  /* page 2: one day's headlines */
+  .front { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 0 30px; padding: 22px 0 20px; border-bottom: 1px solid var(--ink); }
+  .leadstory { padding-right: 30px; border-right: 1px solid var(--rule); }
+  .leadstory a, .leadstory .t { font-family: var(--serif); font-weight: 900; font-size: clamp(30px, 4.5vw, 56px); line-height: 1.02; letter-spacing: -.026em; text-wrap: balance; }
+  .story a, .story .t, .leadstory a, .leadstory .t { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+  .story a:hover, .leadstory a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .by { color: var(--soft); font-size: 14px; margin-top: 5px; } .leadstory .by { font-size: 15px; margin-top: 12px; }
+  .by i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 5px 0 8px; }
+  .box h2 { font: 700 18px/1.2 var(--serif); padding-bottom: 6px; border-bottom: 1px solid var(--ink); margin-bottom: 6px; }
+  .box svg { width: 100%; display: block; } .box svg text { fill: var(--ink); font: 14px var(--serif); }
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .col { padding: 14px 22px 0; border-left: 1px solid var(--rule); } .col:first-child { padding-left: 0; border-left: 0; } .col:last-child { padding-right: 0; }
+  .col h2 { font: 700 20px/1.2 var(--serif); border-bottom: 3px solid var(--c); padding-bottom: 6px; display: flex; justify-content: space-between; }
+  .story { padding: 12px 0; border-bottom: 1px solid var(--rule); } .story a, .story .t { font-family: var(--serif); font-size: 18px; line-height: 1.2; }
+  .col .story:first-of-type a, .col .story:first-of-type .t { font-weight: 700; font-size: 25px; line-height: 1.1; letter-spacing: -.012em; }
+  .col .link { margin-top: 10px; }
+
+  .drum { position: relative; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+  .band { display: grid; grid-template-columns: 236px minmax(0, 1fr); border-bottom: 1px solid var(--rule); }
+  .band:last-of-type { border-bottom: 0; }
+  .inst { display: grid; grid-template-columns: 1fr 92px; align-items: center; gap: 4px; text-align: left; padding: 2px 10px 2px 2px; border-right: 1px solid var(--rule); min-height: 68px; }
+  .inst:hover, .inst:focus-visible { background: var(--hit); }
+  .inst .n { font: 700 17px/1.1 var(--serif); } .inst .v { font: 24px/1.15 var(--serif); }
+  .inst .v small { font: 13px var(--inst); color: var(--soft); }
+  .trace { min-width: 0; display: flex; align-items: center; cursor: pointer; }
+  .trace svg { display: block; width: 100%; }
+  .axis { display: grid; grid-template-columns: 236px minmax(0, 1fr); border-top: 1px solid var(--rule); font-size: 13px; color: var(--soft); }
+  .axis svg { grid-column: 2; display: block; width: 100%; } .axis g { cursor: pointer; } .axis g:hover text { fill: var(--ink); text-decoration: underline; } svg text { fill: var(--soft); font: 13px var(--inst); }
+  .needle { transform-box: view-box; transform-origin: 50px 54px; transition: transform .9s cubic-bezier(.3, 1.5, .5, 1); }
+  .day { fill: var(--hit); visibility: hidden; }
+  .same { stroke: var(--ink); stroke-width: 2; }
+  .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 2.8s ease-out infinite; }
+  @keyframes pulse { 0% { transform: scale(1); opacity: .5; } 70%, 100% { transform: scale(3.4); opacity: 0; } }
+  .print { animation: print .9s ease-out; } @keyframes print { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @media (prefers-reduced-motion: reduce) { .pulse, .print { animation: none; } .pulse { opacity: 0; } .needle { transition: none; } }
+
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 12px 56px 0 0; color: var(--soft); font-size: 15px; }
+  .foot i, .tag i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .foot .k { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  .link { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; min-height: 28px; }
+
+  .tip { position: fixed; z-index: 9; pointer-events: none; display: none; max-width: 330px; background: var(--ink); color: #fff; padding: 11px 14px 10px; }
+  .tip p { font-family: var(--serif); font-size: 17px; line-height: 1.25; } .tip div { font-size: 13px; margin-top: 3px; color: #c8ced2; }
+
+  .card { position: fixed; z-index: 9; pointer-events: none; display: none; width: min(310px, calc(100vw - 16px)); background: #f6f0e1; border: 1px solid var(--ink); border-top-width: 4px; box-shadow: 0 10px 26px rgba(30,28,20,.24); padding: 12px 15px 13px; }
+  .card b { font: 700 20px/1.15 var(--serif); display: block; } .card p { font: 16px/1.35 var(--serif); margin: 5px 0 9px; }
+  .card div { font-size: 14px; line-height: 1.35; padding-left: 16px; position: relative; margin-top: 4px; } .card i { position: absolute; left: 0; top: .4em; width: 9px; height: 9px; border-radius: 50%; }
+  .inst .n > span, text.n { text-decoration: underline dotted var(--soft) 1px; text-underline-offset: 4px; }
+
+  dialog { border: 0; padding: 0; color: inherit; background: var(--grain) var(--sheet); }
+  dialog::backdrop { background: rgba(24, 33, 43, .28); }
+  #drawer { margin: 0 0 0 auto; width: min(580px, 100vw); height: 100dvh; max-height: none; max-width: none; border-left: 3px double var(--ink); }
+  #help { max-width: min(520px, calc(100vw - 32px)); padding: 26px 28px; border: 3px double var(--ink); }
+  #help h2, .dh h2 { font-family: var(--serif); font-weight: 700; font-size: 25px; line-height: 1.15; }
+  #help li { margin: 9px 0; font-family: var(--serif); } #help ul { padding-left: 20px; }
+  .in { padding: 22px 26px 40px; }
+  .dh { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+  .x { font-size: 26px; line-height: 1; width: 40px; height: 40px; flex: none; margin: -6px -10px 0 0; }
+  .soft { color: var(--soft); font-size: 15px; }
+  .fine { color: var(--soft); font-size: 14px; font-style: italic; text-align: center; margin: 14px 0 0; padding: 0 64px; }
+  .tabs { display: flex; gap: 22px; margin: 18px 0 14px; border-bottom: 1px solid var(--rule); }
+  .tabs button { padding: 8px 0; color: var(--soft); border-bottom: 3px solid transparent; } .tabs [aria-selected="true"] { color: var(--ink); border-color: var(--ink); }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; } .tools > * { height: 40px; border: 1px solid var(--rule); background: none; padding: 0 10px; border-radius: 0; }
+  .tools input { flex: 1; min-width: 150px; } #chip { background: var(--hit); }
+  .d { margin: 20px 0 0; padding-bottom: 4px; border-bottom: 1px solid var(--ink); font-size: 15px; }
+  .item { padding: 11px 0; border-bottom: 1px solid var(--hair); }
+  .item a, .item .t { font-family: var(--serif); font-size: 18px; line-height: 1.28; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+  .item a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .item.picked { border-left: 3px solid var(--ink); padding-left: 12px; }
+  .tag { display: flex; flex-wrap: wrap; gap: 0 14px; color: var(--soft); font-size: 14px; margin-top: 3px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; } th, td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--hair); font-weight: 400; } th:first-child, td:first-child { text-align: left; }
+  details { margin-top: 14px; } summary { cursor: pointer; }
+  #more { margin-top: 16px; }
+  @media (max-width: 760px) {
+    .stage { padding: 0; } .page { padding: 14px 14px 26px; min-height: 100dvh; box-shadow: none; } .top { grid-template-columns: 1fr 1fr; gap: 10px; } .top .plate { grid-column: 1 / -1; grid-row: 1; } .plate, .top .plate { font-size: clamp(38px, 11.4vw, 70px); } .ear { min-height: 66px; padding: 6px; }
+    .line { grid-template-columns: 1fr auto; } .line .when { display: none; } .banner { padding: 16px 0 14px; }
+    .front { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 16px 0; } .leadstory { border: 0; padding: 0; } .cols { grid-template-columns: minmax(0, 1fr); } .col, .col:first-child { padding: 18px 0 0; border: 0; }
+    .band, .axis { grid-template-columns: 178px minmax(0, 1fr); } .inst { grid-template-columns: 1fr 70px; padding: 2px 6px 2px 0; } .inst .n { font-size: 15px; } .inst .v { font-size: 20px; }
+    .in { padding: 18px 16px 32px; }
+  }
+  @media (max-width: 640px) {
+    .band, .axis { grid-template-columns: minmax(0, 1fr); } .axis svg { grid-column: 1; }
+    .inst { border-right: 0; min-height: 0; grid-template-columns: 1fr 58px; padding: 5px 4px 0 0; }
+    .inst > span { display: flex; justify-content: space-between; align-items: baseline; } .inst .v { font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+<div class="table" aria-hidden="true">
+  <svg class="cup" viewBox="0 0 250 250"><defs>
+    <radialGradient id="sa" cx=".4" cy=".35"><stop offset="0" stop-color="#fbf8f0"/><stop offset=".72" stop-color="#eae4d6"/><stop offset="1" stop-color="#cfc6b3"/></radialGradient>
+    <radialGradient id="co" cx=".42" cy=".38"><stop offset="0" stop-color="#7a4a24"/><stop offset=".7" stop-color="#4b2a12"/><stop offset="1" stop-color="#2c1607"/></radialGradient>
+    <filter id="sh" x="-30%" y="-30%" width="170%" height="170%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+    <circle cx="130" cy="136" r="106" fill="#140700" opacity=".55" filter="url(#sh)"/>
+    <circle cx="120" cy="120" r="106" fill="url(#sa)"/><circle cx="120" cy="120" r="78" fill="none" stroke="#c9c0ac" stroke-width="1.5"/>
+    <circle cx="126" cy="128" r="66" fill="#3a2a18" opacity=".32" filter="url(#sh)"/>
+    <path d="M168 158l34 30" stroke="#d8d0bf" stroke-width="17" stroke-linecap="round"/><path d="M168 156l33 29" stroke="#f7f3ea" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="120" cy="120" r="62" fill="#f8f5ec"/><circle cx="120" cy="120" r="62" fill="none" stroke="#d9d1c0" stroke-width="2"/>
+    <circle cx="120" cy="120" r="53" fill="url(#co)"/><circle cx="120" cy="120" r="51" fill="none" stroke="#a87343" stroke-width="2.5" opacity=".7"/>
+    <path d="M88 98a40 40 0 0 1 32-19" fill="none" stroke="#e2b98d" stroke-width="4" stroke-linecap="round" opacity=".55"/></svg>
+  <svg class="ring" viewBox="0 0 170 170"><g fill="none" stroke="#1f0c02"><circle cx="85" cy="85" r="66" stroke-width="5" opacity=".3" stroke-dasharray="300 24 60 31"/><circle cx="86" cy="84" r="62" stroke-width="1.5" opacity=".4" stroke-dasharray="180 40"/></g></svg>
+</div>
+<div class="stage" id="stage">
+  <div class="page" id="p1">
+    <div class="top">
+      <div class="ear rate"><b id="rate"></b><span id="rated"></span></div>
+      <p class="plate">The Ringgit Street Journal</p>
+      <button class="ear" id="all"><span id="allmeter"></span><span id="allv"></span></button>
+    </div>
+    <div class="line"><span class="when" id="when"></span>
+      <div class="nav"><button id="prev" aria-label="Previous month">‹</button><select id="month" aria-label="Month"></select><button id="next" aria-label="Next month">›</button></div>
+      <button class="turn" id="turn">Today’s headlines ›</button></div>
+    <h1 class="banner" id="verdict"></h1>
+    <main class="drum" id="drum"></main>
+    <div class="foot">
+      <div class="k"><span><i style="background:var(--good)"></i>Good for the ringgit</span><span><i style="background:var(--bad)"></i>Bad for the ringgit</span><span><svg width="34" height="12" viewBox="0 0 34 12" style="vertical-align:-1px;margin-right:6px" aria-hidden="true"><circle cx="6" cy="6" r="4.6" fill="var(--ink)"/><circle cx="17" cy="6" r="3.7" fill="var(--ink)" opacity=".6"/><circle cx="26" cy="6" r="2.8" fill="var(--ink)" opacity=".32"/></svg>Paler means less sure</span><span>Not a forecast</span></div>
+      <button class="link" id="how">How to read this</button>
+    </div>
+    <p class="fine">A student research project. Not a newspaper, and not affiliated with one.</p>
+    <button class="fold" id="fold" aria-label="Turn the page to today’s headlines" title="Turn the page"></button>
+    <div class="shade"></div>
+  </div>
+  <div class="page" id="p2" hidden>
+    <p class="plate" id="p2h"></p>
+    <div class="line"><button class="turn" id="back" style="justify-self:start">‹ Front page</button>
+      <div class="nav"><button id="dprev" aria-label="Previous day">‹</button><b id="dname"></b><button id="dnext" aria-label="Next day">›</button></div>
+      <span class="when" id="p2n"></span></div>
+    <div class="front" id="lead"></div>
+    <div class="cols" id="cols"></div>
+    <p class="fine">A student research project. Not a newspaper, and not affiliated with one.</p>
+    <div class="shade"></div>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+<div class="card" id="card" role="tooltip"></div>
+
+<dialog id="drawer" aria-labelledby="dt"><div class="in">
+  <div class="dh"><div><h2 id="dt"></h2><p id="dw" style="font-family:var(--serif);margin:3px 0 4px"></p><p class="soft" id="ds"></p></div><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="tabs" role="tablist"><button role="tab" id="t-news" aria-controls="p-news">Headlines</button><button role="tab" id="t-hist" aria-controls="p-hist">Since 2020</button></div>
+  <div id="p-news" role="tabpanel" aria-labelledby="t-news">
+    <div class="tools"><button id="chip"></button>
+      <select id="dir" aria-label="Direction"><option value="0">All</option><option value="1">Good</option><option value="2">Bad</option><option value="3">No clear direction</option></select>
+      <input id="q" type="search" placeholder="Search" aria-label="Search headlines"></div>
+    <p class="soft" id="found" role="status" style="margin-top:10px"></p>
+    <div id="list"></div><button class="link" id="more">Show more</button>
+  </div>
+  <div id="p-hist" role="tabpanel" aria-labelledby="t-hist">
+    <p class="soft">Score each month. Paler bars have few headlines.</p><div id="score"></div>
+    <p class="soft" style="margin-top:16px">Ringgit per US dollar at month end. Higher is weaker.</p><div id="fx"></div>
+    <details><summary>Show as a table</summary><table id="table"></table></details>
+  </div>
+</div></dialog>
+
+<dialog id="help" aria-labelledby="ht">
+  <div class="dh"><h2 id="ht">How to read this</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <ul>
+    <li>Each dot is one headline: <b style="color:var(--good)">blue</b> is good for the ringgit, <b style="color:var(--bad)">red</b> is bad, grey is unclear.</li>
+    <li>The paler the dot, the less sure the model is.</li>
+    <li>The number is good minus bad headlines, from −100 to +100. “Few” means under <span id="thin"></span> headlines.</li>
+    <li>A model labels the headlines and makes mistakes. This is not a forecast.</li>
+  </ul>
+  <p class="soft">Headlines: GDELT Project. Exchange rate: Bank Negara Malaysia. <span id="status"></span></p>
+</dialog>
+
+<script src="data/summary.js"></script>
+<script>
+"use strict";
+const D = window.SUMMARY, M = D.months, $ = id => document.getElementById(id);
+const DIR = { 1: ["good", "--good", "▲"], 2: ["bad", "--bad", "▼"], 3: ["no clear direction", "--flat", "●"] };
+const SHORT = { local: "Local economy", commodity: "Commodities", us_econ: "US economy", monetary: "Monetary policy", china: "China", safe_haven: "Safe haven", foreign_inv: "Foreign investment" };
+// What each topic covers, then what counts as good and as bad for the ringgit. Shortened from the
+// labelling rules in scripts/label_master.py; change both together.
+const ABOUT = {
+  local: ["Malaysia’s own economy: growth, jobs, prices and government finances.", "growth picks up, inflation eases", "growth slows, inflation rises"],
+  commodity: ["Prices of oil, gas and palm oil, which Malaysia exports, and of gold.", "oil or palm oil prices rise", "oil or palm oil prices fall"],
+  us_econ: ["US growth, jobs, inflation, bond yields and the US dollar.", "weak US data, softer dollar", "strong US data, stronger dollar"],
+  monetary: ["Interest rate decisions and hints, mainly from the US Federal Reserve and Bank Negara Malaysia.", "the Fed cuts or Bank Negara raises", "the Fed raises or Bank Negara cuts"],
+  china: ["China’s economy and the yuan, which the ringgit tends to follow.", "strong Chinese data, firmer yuan", "weak Chinese data, falling yuan"],
+  safe_haven: ["War, tariffs and market fear, which push investors towards safer currencies.", "ceasefires, trade deals", "conflict, new tariffs, panic"],
+  foreign_inv: ["Foreign money coming into or leaving Malaysia.", "new foreign projects, fund inflows", "foreign selling, cancelled projects"],
+};
+const T = D.topics.map((t, k) => ({ ...t, k, short: SHORT[t.slug] || t.name }));
+D.counts.all = M.map((_, i) => [0, 1, 2].map(j => T.reduce((a, t) => a + D.counts[t.slug][i][j], 0)));
+let mi = M.length - 1, rows = [], prevRows = [];
+let view = { topic: "all", day: null, pick: null, shown: 30 };
+
+// Headlines come from outside, so text is only ever set with textContent.
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const sv = (tag, a, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in a) e.setAttribute(k, a[k]); if (text != null) e.textContent = text; return e; };
+const date = (s, o) => new Date(s.slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", ...o });
+const mName = m => date(m + "-01", { month: "long", year: "numeric" });
+const sum = c => c[0] + c[1] + c[2];
+const score = c => sum(c) ? Math.round(100 * (c[0] - c[1]) / sum(c)) : null;
+const fmt = v => v == null ? "–" : v > 0 ? "+" + v : v < 0 ? "−" + -v : "0";
+const isPart = i => D.partial.includes(M[i]), isThin = c => sum(c) < D.thin;
+// How sure the model is of a label (its calibrated probability), shown three ways at once:
+// surer dots sit nearer the line, are larger and are solid.
+const sure = (r, k) => +r[5].slice(2 * k, 2 * k + 2), LEVEL = p => p >= 85 ? [1.08, 1] : p >= 60 ? [.88, .6] : [.66, .32];
+const nDays = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate();
+const ts = s => Date.parse(s.replace(" ", "T") + "Z"), LAST = ts(D.last_utc);
+
+/* ---------- meters and bands (built once, so the needles swing between months) ---------- */
+const ARC = (r, a) => [50 + r * Math.sin(a * Math.PI / 180), 54 - r * Math.cos(a * Math.PI / 180)];
+const arc = (r, a, b) => { const p = ARC(r, a), q = ARC(r, b); return `M${p}A${r} ${r} 0 0 1 ${q}`; };
+function meter() {
+  const s = sv("svg", { viewBox: "0 0 100 62", "aria-hidden": "true" });
+  s.append(sv("path", { d: arc(42, -64, -1.5), fill: "none", stroke: "var(--bad)", "stroke-width": 3.5 }), sv("path", { d: arc(42, 1.5, 64), fill: "none", stroke: "var(--good)", "stroke-width": 3.5 }));
+  for (let v = -100; v <= 100; v += 25) { const a = v * .64, p = ARC(38, a), q = ARC(v % 50 ? 35 : 31, a); s.append(sv("line", { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: "var(--ink)", "stroke-width": v % 50 ? .7 : 1.3 })); }
+  const n = sv("g", { class: "needle" }); n.append(sv("line", { x1: 50, y1: 54, x2: 50, y2: 14, stroke: "var(--ink)", "stroke-width": 2, "stroke-linecap": "round" }));
+  s.append(n, sv("circle", { cx: 50, cy: 54, r: 4.5, fill: "var(--ink)" })); s.needle = n; return s;
+}
+let cardWait = 0;
+function hideCard() { clearTimeout(cardWait); $("card").style.display = "none"; }
+function showCard(t, at, row) { // right of the topic's meter, so its score stays visible; else below the name
+  const [what, good, bad] = ABOUT[t.slug], c = $("card"), line = (k, x) => { const d = el("div"), i = el("i"); i.style.background = `var(--${k})`; d.append(i, `${k === "good" ? "Good" : "Bad"}: ${x}`); return d; };
+  hideCard(); unhover(); c.replaceChildren(el("b", "", t.short), el("p", "", what), line("good", good), line("bad", bad)); c.style.display = "block";
+  const q = at.getBoundingClientRect(), h = c.offsetHeight, w = c.offsetWidth, e = row && row.getBoundingClientRect();
+  const side = e && e.right + w + 16 < innerWidth;
+  c.style.left = (side ? e.right + 10 : Math.max(8, Math.min(q.left, innerWidth - w - 8))) + "px";
+  c.style.top = (side ? Math.max(8, Math.min(q.top - 14, innerHeight - h - 8)) : q.bottom + 8 + h > innerHeight - 8 ? Math.max(8, q.top - h - 8) : q.bottom + 8) + "px";
+}
+function explain(name, t, focus) { // hover on the name, or keyboard focus on its button
+  name.addEventListener("pointerenter", e => { if (e.pointerType !== "touch") { clearTimeout(cardWait); cardWait = setTimeout(() => showCard(t, name, focus), 120); } });
+  name.addEventListener("pointerleave", hideCard);
+  if (focus) { focus.addEventListener("focus", () => { if (focus.matches(":focus-visible")) showCard(t, name, focus); }); focus.addEventListener("blur", hideCard); }
+}
+addEventListener("scroll", hideCard, { passive: true }); addEventListener("keydown", e => { if (e.key === "Escape") hideCard(); });
+const bands = T.map(t => {
+  const b = el("div", "band"), i = el("button", "inst"), l = el("span"), n = el("span", "n"), nt = el("span", "", t.short), v = el("span", "v"), g = meter(), tr = el("div", "trace");
+  n.style.display = v.style.display = "block"; l.append(n, v); i.append(l, g); b.append(i, tr); $("drum").append(b);
+  n.append(nt); explain(nt, t, i); i.setAttribute("aria-description", ABOUT[t.slug][0]);
+  i.onclick = () => { hideCard(); open(t.slug); };
+  tr.onpointermove = e => hover(e, t); tr.onpointerleave = unhover; tr.onclick = e => { const h = at(e, t); unhover(); open(t.slug, h.day, h.dot && h.dot.row); };
+  return { t, i, v, g, tr, dots: [] };
+});
+const axis = el("div", "axis"); $("drum").append(axis);
+const allMeter = meter(); $("allmeter").append(allMeter);
+
+/* ---------- seismograph ---------- */
+let W = 900, slot = 29;
+function drawBand(b, dim) {
+  const n = nDays(M[mi]), by = Array.from({ length: n }, () => [[], [], []]);
+  for (let r = rows.length - 1; r >= 0; r--) { const v = +rows[r][4][b.t.k]; if (v) by[+rows[r][0].slice(8, 10) - 1][v - 1].push(rows[r]); }
+  const pitch = Math.max(3.8, Math.min(5.8, slot / 5)), cols = Math.max(1, Math.floor((slot - 2) / pitch)), r = pitch * .42;
+  by.forEach(d => d.forEach(xs => xs.sort((a, c) => sure(c, b.t.k) - sure(a, b.t.k))));
+  const need = j => Math.ceil(Math.max(0, ...by.map(d => d[j].length)) / cols) * pitch + 9;
+  let up = need(0), dn = need(1); const gap = Math.max(0, b.i.dataset.min - up - dn) / 2; up += gap; dn += gap; const h = up + dn;  // at least as tall as the meter beside it
+  const s = sv("svg", { viewBox: `0 0 ${W} ${h}`, height: h, class: "print", role: "img", "aria-label": `${b.t.name}: ${D.counts[b.t.slug][mi][0]} good, ${D.counts[b.t.slug][mi][1]} bad and ${D.counts[b.t.slug][mi][2]} unclear headlines` });
+  b.hl = sv("rect", { class: "day", y: 0, width: slot, height: h }); s.append(b.hl);
+  for (let d = 0; d < n; d++) { const mon = new Date(M[mi] + "-01T00:00:00Z").getUTCDay(), wk = (mon + d) % 7 === 1; if (d) s.append(sv("line", { x1: d * slot, x2: d * slot, y1: 0, y2: h, stroke: wk ? "var(--rule)" : "var(--hair)" })); }
+  s.append(sv("line", { x1: 0, x2: W, y1: up, y2: up, stroke: "var(--ink)", "stroke-width": 1 }));
+  b.dots = [];
+  const put = (x, y, v, row) => {
+    const [f, o] = LEVEL(sure(row, b.t.k));
+    if (LAST - ts(row[0]) < 864e5) { const p = sv("circle", { cx: x, cy: y, r, fill: `var(${DIR[v][1]})`, class: "pulse" }); p.style.animationDelay = -(b.dots.length * .37 % 2.8) + "s"; s.append(p); }
+    const c = sv("circle", { cx: x, cy: y, r: r * f, fill: `var(${DIR[v][1]})`, "fill-opacity": o }); s.append(c); b.dots.push({ x, y, v, row, c });
+  };
+  by.forEach((d, i) => {
+    const mid = i * slot + slot / 2;
+    d[2].forEach((row, k) => put(mid + (d[2].length > 1 ? (k / (d[2].length - 1) - .5) * Math.min(slot - pitch, (d[2].length - 1) * pitch) : 0), up, 3, row));
+    [0, 1].forEach(j => d[j].forEach((row, k) => { const line = Math.floor(k / cols), inRow = Math.min(cols, d[j].length - line * cols);
+      put(mid + (k % cols - (inRow - 1) / 2) * pitch, up + (j ? 1 : -1) * (line + 1) * pitch + (j ? 1 : -1) * 1.5, j + 1, row); }));
+  });
+  b.h = h; b.tr.replaceChildren(s);
+}
+function drawDrum() {
+  bands.forEach(b => { b.i.dataset.min = innerWidth > 640 ? 68 : 34; });
+  W = Math.max(240, bands[0].tr.clientWidth); slot = W / nDays(M[mi]);
+  bands.forEach(b => drawBand(b));
+  const s = sv("svg", { viewBox: `0 0 ${W} 26`, height: 26 }), n = nDays(M[mi]), step = slot < 20 ? 5 : 1;
+  for (let d = 1; d <= n; d++) if (step === 1 || d === 1 || d % step === 0) {
+    const g = sv("g", { role: "link", tabindex: 0, "aria-label": `Headlines of ${d} ${mName(M[mi])}` }), iso = `${M[mi]}-${String(d).padStart(2, "0")}`; if (iso > D.last_utc.slice(0, 10)) { s.append(sv("text", { x: (d - .5) * slot, y: 17, "text-anchor": "middle", opacity: .45 }, d)); continue; }
+    g.append(sv("rect", { x: (d - (step > 1 ? 1.6 : 1)) * slot, y: 0, width: slot * (step > 1 ? 2.2 : 1), height: 26, fill: "transparent" }), sv("text", { x: (d - .5) * slot, y: 17, "text-anchor": "middle" }, d));
+    g.onclick = () => { location.hash = iso === D.last_utc.slice(0, 10) ? "today" : iso; }; g.onkeydown = e => { if (e.key === "Enter") g.onclick(); }; s.append(g); }
+  axis.replaceChildren(s);
+}
+function at(e, t) {
+  const b = bands[t.k], q = b.tr.firstChild.getBoundingClientRect(), x = (e.clientX - q.left) * W / q.width, y = (e.clientY - q.top) * b.h / q.height;
+  let dot = null, best = 144; for (const d of b.dots) { const z = (d.x - x) ** 2 + (d.y - y) ** 2; if (z < best) { best = z; dot = d; } }
+  return { dot, day: Math.max(1, Math.min(nDays(M[mi]), Math.floor((dot ? dot.x : x) / slot) + 1)) };
+}
+let lit = [];
+function unhover() { lit.forEach(c => c.classList.remove("same")); lit = []; $("tip").style.display = "none"; bands.forEach(b => b.hl && (b.hl.style.visibility = "hidden")); }
+function hover(e, t) {
+  if (e.pointerType === "touch" || !bands[t.k].tr.firstChild) return;
+  unhover();
+  const { dot, day } = at(e, t), tip = $("tip");
+  bands.forEach(b => { b.hl.setAttribute("x", (day - 1) * slot); b.hl.style.visibility = "visible"; });
+  if (!dot) return;
+  // The same headline can sit in several bands, sometimes on opposite sides.
+  const marks = []; bands.forEach(b => b.dots.forEach(d => { if (d.row === dot.row) { d.c.classList.add("same"); lit.push(d.c); marks.push([`${b.t.short}: ${DIR[d.v][0]} ${DIR[d.v][2]}`, `${sure(d.row, b.t.k)}% sure`]); } }));
+  tip.replaceChildren(el("p", "", dot.row[1]), el("div", "", `${date(dot.row[0], { day: "numeric", month: "short" })}, ${dot.row[2]}`), ...marks.map(m => el("div", "", m.join("  "))));
+  tip.style.display = "block";
+  tip.style.left = Math.max(8, Math.min(e.clientX + 16, innerWidth - tip.offsetWidth - 8)) + "px";
+  tip.style.top = (e.clientY - tip.offsetHeight - 16 < 8 ? e.clientY + 20 : e.clientY - tip.offsetHeight - 16) + "px";
+}
+
+/* ---------- front page ---------- */
+function front() {
+  $("month").value = M[mi]; $("prev").disabled = mi === 0; $("next").disabled = mi === M.length - 1;
+  const v = score(D.counts.all[mi]), now = isPart(mi), a = Math.abs(v), strong = a >= 30;
+  $("verdict").textContent = "The news " + (a < 10 ? `${now ? "is" : "was"} evenly split on the ringgit` : v < 0 ? `${now ? "leans" : "leaned"} ${strong ? "strongly " : ""}against the ringgit` : `${strong ? "strongly " : ""}${now ? "favours" : "favoured"} the ringgit`);
+  const f = D.fx[mi];
+  $("rate").textContent = f ? f[1].toFixed(4) : "–"; $("rated").textContent = f ? `ringgit per US dollar, ${date(f[0], { day: "numeric", month: "short" }).replace(" ", "\u00a0")}` : "No exchange rate yet";
+  $("allv").textContent = `All topics ${fmt(v)}`; $("all").setAttribute("aria-label", `All topics, score ${fmt(v)}. Open headlines`); allMeter.needle.style.transform = `rotate(${(v || 0) * .64}deg)`;
+  for (const b of bands) { const c = D.counts[b.t.slug][mi], x = score(c);
+    b.v.replaceChildren(fmt(x), ...(isThin(c) ? [" ", el("small", "", "few")] : []));
+    b.i.setAttribute("aria-label", `${b.t.name}, score ${fmt(x)}${isThin(c) ? ", few headlines" : ""}. Open headlines`);
+    b.g.needle.style.transform = `rotate(${(x || 0) * .64}deg)`; }
+}
+const loading = {};
+function load(m) {
+  if (window.HEADLINES && window.HEADLINES[m]) return Promise.resolve(window.HEADLINES[m]);
+  return loading[m] ||= new Promise((ok, no) => { const s = el("script"); s.src = `data/${m}.js`;
+    s.onload = () => ok(window.HEADLINES[m]); s.onerror = () => { delete loading[m]; no(); }; document.head.append(s); });
+}
+async function go(i) {
+  mi = Math.max(0, Math.min(M.length - 1, i)); const m = M[mi]; unhover(); front();
+  try { const [a, p] = await Promise.all([load(m), mi ? load(M[mi - 1]) : []]); if (M[mi] !== m) return; rows = a; prevRows = p; if (!$("p1").hidden) drawDrum(); }
+  catch { if (M[mi] === m) { rows = prevRows = []; bands.forEach(b => { b.dots = []; b.tr.replaceChildren(el("span", "soft", "Could not load. Reload the page.")); }); } }
+}
+
+/* ---------- drawer ---------- */
+function week(slug) { // score of the last 7 days and of the 7 before; needs 10 headlines in each
+  const end = isPart(mi) ? D.last_utc.slice(0, 10) : `${M[mi]}-${nDays(M[mi])}`, e = Date.parse(end + "T00:00:00Z") + 864e5, c = [[0, 0, 0], [0, 0, 0]];
+  for (const r of [...rows, ...prevRows]) { const w = Math.floor((e - ts(r[0]) - 1) / 6048e5); if (w < 0 || w > 1) continue;
+    T.forEach(t => { const v = +r[4][t.k]; if (v && (slug === "all" || t.slug === slug)) c[w][v - 1]++; }); }
+  return c.every(x => sum(x) >= 10) ? c.map(score) : null;
+}
+function open(slug, day = null, pick = null) {
+  view = { topic: slug, day, pick, shown: 30 }; $("dir").value = "0"; $("q").value = "";
+  const c = D.counts[slug][mi], w = week(slug), t = T.find(x => x.slug === slug);
+  $("dt").textContent = t ? t.name : "All topics";
+  $("dw").textContent = ABOUT[slug] ? ABOUT[slug][0] : "";  // the card again, for touch screens
+  $("ds").textContent = `${mName(M[mi])}${isPart(mi) ? " so far" : ""}: ${c[0]} good, ${c[1]} bad, ${c[2]} unclear.` + (w ? ` ${isPart(mi) ? "Last 7 days" : "Final 7 days"} ${fmt(w[0])}, week before ${fmt(w[1])}.` : "");
+  if (!$("drawer").open) $("drawer").showModal();
+  tab("news"); $("drawer").scrollTop = 0;
+}
+function tab(x) { for (const k of ["news", "hist"]) { $("t-" + k).setAttribute("aria-selected", k === x); $("p-" + k).hidden = k !== x; } x === "news" ? list() : hist(); }
+function list() {
+  const { topic, day, pick, shown } = view, k = T.findIndex(t => t.slug === topic), d = $("dir").value, q = $("q").value.trim().toLowerCase(), box = $("list");
+  $("chip").style.display = day ? "" : "none"; if (day) { $("chip").textContent = `${day} ${date(M[mi] + "-01", { month: "short" })} ×`; $("chip").setAttribute("aria-label", "Show the whole month"); }
+  const hit = rows.filter(r => (!day || +r[0].slice(8, 10) === day) && (k < 0 ? d === "0" || r[4].includes(d) : d === "0" ? r[4][k] !== "0" : r[4][k] === d) && (!q || r[1].toLowerCase().includes(q)));
+  if (pick && hit.includes(pick)) { hit.splice(hit.indexOf(pick), 1); hit.unshift(pick); }
+  $("found").textContent = hit.length ? `${hit.length.toLocaleString("en")} headline${hit.length > 1 ? "s" : ""}` : "No headlines here.";
+  box.replaceChildren(); let last = "";
+  for (const r of hit.slice(0, shown)) {
+    if (!day && r[0].slice(0, 10) !== last) { last = r[0].slice(0, 10); box.append(el("p", "d", date(last, { weekday: "long", day: "numeric", month: "long" }))); }
+    const it = el("div", "item" + (r === pick ? " picked" : "")), ok = /^https?:\/\//i.test(r[3]), a = el(ok ? "a" : "span", ok ? "" : "t", r[1]);
+    if (ok) { a.href = r[3]; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+    const g = el("div", "tag"); g.append(el("span", "", r[2]));
+    T.forEach(t => { const v = r[4][t.k]; if (v === "0") return; const s = el("span"), i = el("i"); i.style.background = `var(${DIR[v][1]})`; i.style.opacity = LEVEL(sure(r, t.k))[1]; s.append(i, `${t.short}: ${DIR[v][0]}, ${sure(r, t.k)}%`); g.append(s); });
+    it.append(a, g); box.append(it);
+  }
+  $("more").hidden = hit.length <= shown;
+}
+function hist() {
+  const cs = D.counts[view.topic], w = Math.max(260, $("p-hist").clientWidth), L = 40, st = (w - L - 6) / M.length, X = i => L + (i + .5) * st;
+  const frame = (h, label, ticks, y, f) => { const s = sv("svg", { viewBox: `0 0 ${w} ${h}`, width: "100%", role: "img", "aria-label": label }); s.style.cursor = "pointer";
+    s.append(sv("rect", { x: X(mi) - 5, y: 4, width: 10, height: h - 26, fill: "var(--hit)" }));
+    ticks.forEach(t => s.append(sv("line", { x1: L, x2: w - 6, y1: y(t), y2: y(t), stroke: t === 0 ? "var(--ink)" : "var(--hair)" }), sv("text", { x: L - 6, y: y(t) + 4, "text-anchor": "end" }, f(t))));
+    M.forEach((m, i) => m.endsWith("-01") && s.append(sv("text", { x: X(i) - 3, y: h - 4 }, m.slice(0, 4))));
+    const near = e => { const b = s.getBoundingClientRect(); return Math.max(0, Math.min(M.length - 1, Math.floor((e.clientX - b.left - L) / st))); };
+    s.onpointermove = e => { const i = near(e), t = $("htip"); t.textContent = `${mName(M[i])}: score ${fmt(score(cs[i]))}${D.fx[i] ? `, rate ${D.fx[i][1].toFixed(4)}` : ""}`; };
+    s.onclick = e => { const i = near(e), t = view.topic; go(i).then(() => { open(t); }); }; return s; };
+  const y = v => 10 + (100 - v) * .8, a = frame(196, "Score by month. The table below lists every value.", [100, 50, 0, -50, -100], y, fmt);
+  cs.forEach((c, i) => { const v = score(c); if (v) a.append(sv("rect", { x: X(i) - Math.max(1.5, st - 1.6) / 2, width: Math.max(1.5, st - 1.6), y: Math.min(y(0), y(v)), height: Math.abs(y(v) - y(0)), fill: v > 0 ? "var(--good)" : "var(--bad)", opacity: isThin(c) ? .4 : 1 })); });
+  const tip = el("p", "", " "); tip.id = "htip"; $("score").replaceChildren(a, tip);
+  const r = D.fx.filter(Boolean).map(f => f[1]), lo = Math.floor(Math.min(...r) * 5) / 5, hi = Math.ceil(Math.max(...r) * 5) / 5, y2 = v => 10 + (hi - v) * 104 / (hi - lo), tk = []; for (let t = lo; t < hi + .01; t += .2) tk.push(t);
+  const b = frame(140, "USD/MYR at month end. The table below lists every value.", tk, y2, t => t.toFixed(1));
+  b.append(sv("polyline", { points: D.fx.map((f, i) => f && `${X(i)},${y2(f[1])}`).filter(Boolean).join(" "), fill: "none", stroke: "var(--ink)", "stroke-width": 1.8, "stroke-linejoin": "round" })); $("fx").replaceChildren(b);
+  const row = (tag, xs) => { const tr = el("tr"); xs.forEach(x => tr.append(el(tag, "", x))); return tr; };
+  $("table").replaceChildren(row("th", ["Month", "Score", "Good", "Bad", "Unclear", "Rate"]), ...M.map((m, i) => row("td", [m, fmt(score(cs[i])) + (isThin(cs[i]) ? " (few)" : ""), ...cs[i], D.fx[i] ? D.fx[i][1].toFixed(4) : "–"])).reverse());
+}
+
+for (let i = M.length - 1; i >= 0; i--) { const o = el("option", "", mName(M[i])); o.value = M[i]; $("month").append(o); }
+$("month").onchange = e => go(M.indexOf(e.target.value)); $("prev").onclick = () => go(mi - 1); $("next").onclick = () => go(mi + 1);
+$("all").onclick = () => open("all"); $("how").onclick = () => $("help").showModal();
+$("t-news").onclick = () => tab("news"); $("t-hist").onclick = () => tab("hist");
+$("dir").onchange = $("q").oninput = () => { view.shown = 30; list(); }; $("more").onclick = () => { view.shown += 30; list(); };
+$("chip").onclick = () => { view.day = view.pick = null; list(); };
+document.querySelectorAll("dialog").forEach(d => { d.onclick = e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); }; });
+$("thin").textContent = D.thin;
+$("status").textContent = `News up to ${date(D.last_utc, { day: "numeric", month: "long", year: "numeric" })}, ${D.last_utc.slice(11, 16)} UTC.`;
+if (Date.now() - LAST > 3 * 864e5) document.querySelector(".foot .k").append(el("span", "", `Out of date: news stops at ${date(D.last_utc, { day: "numeric", month: "long" })}.`));
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (rows.length && !$("p1").hidden) drawDrum(); if ($("drawer").open && !$("p-hist").hidden) hist(); }, 150); });
+
+/* ---------- page 2: one day's headlines ---------- */
+const TODAY = D.last_utc.slice(0, 10), addDay = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const has = (r, v) => T.filter(t => r[4][t.k] === v).map(t => t.short), lower = xs => xs.map(x => /^(US|China)/.test(x) ? x : x[0].toLowerCase() + x.slice(1)).join(", ");
+const rank = r => (best(r) < 60 ? -1000 : 0) + (/\bringgit\b/i.test(r[1]) ? 200 : /\b(malaysian?|m'sia|bank negara|bnm|bursa)\b/i.test(r[1]) ? 100 : 0) + [...r[4]].filter(x => x !== "0").length;
+const best = r => Math.max(...T.map(t => r[4][t.k] === "0" ? 0 : sure(r, t.k)));  // its surest label
+function story(r, cls, full) {
+  const it = el("article", cls), ok = /^https?:\/\//i.test(r[3]), a = el(ok ? "a" : "span", ok ? "" : "t", r[1]), by = el("p", "by", r[2]);
+  if (ok) { a.href = r[3]; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+  if (full) for (const v of "123") { const xs = has(r, v); if (!xs.length) continue; const i = el("i"); i.style.background = `var(${DIR[v][1]})`; by.append(i, `${DIR[v][0][0].toUpperCase() + DIR[v][0].slice(1)}: ${lower(xs)}`); }
+  else by.append(", " + lower([..."123"].flatMap(v => has(r, v))));
+  if (best(r) < 60) by.append(" (unsure)");
+  it.append(a, by); return it;
+}
+function balance(rs) { // the day's dots per topic: bad to the left, good to the right
+  const rowH = 30, w = 300, x0 = 200, s = sv("svg", { viewBox: `0 0 ${w} ${T.length * rowH}`, role: "img", "aria-label": T.map(t => `${t.short}: ${rs.filter(r => r[4][t.k] === "1").length} good, ${rs.filter(r => r[4][t.k] === "2").length} bad`).join("; ") });
+  // Largest dots that let the busiest topic fit: 65 units to the left of the line, 98 to the right.
+  const most = v => Math.max(1, ...T.map(t => rs.filter(r => r[4][t.k] === v).length));
+  let step = 7.5, per = 3; while (step > 2 && (Math.ceil(most("2") / per) * step > 62 || Math.ceil(most("1") / per) * step > 95)) { step -= .25; per = Math.floor(25 / step); }
+  const ry = step * .4;
+  T.forEach((t, j) => { const y = j * rowH + rowH / 2; const nm = sv("text", { x: 0, y: y + 5, class: "n" }, t.short); explain(nm, t); s.append(nm);
+    [["1", 1, "--good"], ["2", -1, "--bad"]].forEach(([v, sgn, c]) => { const ps = rs.filter(r => r[4][t.k] === v).map(r => sure(r, t.k)).sort((a, b) => b - a), n = ps.length; for (let k = 0; k < n; k++) s.append(sv("circle", { "fill-opacity": LEVEL(ps[k])[1], cx: x0 + sgn * (Math.floor(k / per) + 1) * step, cy: y + (k % per - (Math.min(per, n) - 1) / 2) * step, r: ry * LEVEL(ps[k])[0], fill: `var(${c})` })); }); });
+  s.append(sv("line", { x1: x0, x2: x0, y1: 0, y2: T.length * rowH, stroke: "var(--ink)" })); return s;
+}
+let shownDay = null;
+async function edition(day) {
+  shownDay = day; const latest = day === TODAY;
+  $("p2h").textContent = latest ? "Today’s Headlines" : date(day, { weekday: "long" }) + "’s Headlines";
+  $("dname").textContent = date(day, { day: "numeric", month: "long", year: "numeric" });
+  $("dprev").disabled = day <= M[0] + "-01"; $("dnext").disabled = latest;
+  let rs;
+  try { rs = [...await load(day.slice(0, 7)), ...(latest && day.endsWith("-01") && M.includes(addDay(day, -1).slice(0, 7)) ? await load(addDay(day, -1).slice(0, 7)) : [])]; }
+  catch { $("p2n").textContent = ""; $("lead").replaceChildren(el("p", "", "The headlines could not be loaded. Reload the page to try again.")); $("cols").replaceChildren(); return; }
+  if (shownDay !== day) return;
+  rs = rs.filter(r => latest ? LAST - ts(r[0]) < 864e5 : r[0].slice(0, 10) === day).map((r, i) => [r, i]).sort((a, b) => rank(b[0]) - rank(a[0]) || a[1] - b[1]).map(x => x[0]);
+  $("p2n").textContent = latest ? `Last 24 hours, to ${D.last_utc.slice(11, 16)} UTC` : "";
+  if (!rs.length) { $("lead").replaceChildren(el("p", "", "No headlines were collected for this day.")); $("cols").replaceChildren(); return; }
+  const box = el("section", "box"); box.append(el("h2", "", "The day’s balance"), balance(rs));
+  $("lead").replaceChildren(story(rs[0], "leadstory", true), box);
+  const net = r => Math.sign(has(r, "1").length - has(r, "2").length), rest = rs.slice(1);
+  $("cols").replaceChildren(...[["Bad for the ringgit", -1, "--bad"], ["Good for the ringgit", 1, "--good"], ["Mixed or unclear", 0, "--flat"]].map(([h, v, c]) => {
+    const col = el("section", "col"), xs = rest.filter(r => net(r) === v), t = el("h2"); col.style.setProperty("--c", `var(${c})`); t.append(el("span", "", h), el("span", "", xs.length)); col.append(t);
+    const add = (a, b) => xs.slice(a, b).forEach(r => col.append(story(r, "story", v === 0))); add(0, 6);
+    if (!xs.length) col.append(el("p", "by", "None today.".replace("today", latest ? "today" : "that day")));
+    if (xs.length > 6) { const b = el("button", "link", `${xs.length - 6} more`); b.onclick = () => { b.remove(); add(6); }; col.append(b); }
+    return col; }));
+}
+
+/* ---------- turning the page: the address (#today, #YYYY-MM-DD or nothing) decides which page is up ---------- */
+let up = 1, seq = 0, turning = null;  // up = page on top; seq = latest request, so quick clicks cannot cross
+const settle = () => { if (turning) { turning.forEach(x => x.cancel()); turning = null; } $("p1").hidden = up !== 1; $("p2").hidden = up !== 2; $("p1").style.zIndex = ""; };
+async function route(first) {
+  const my = ++seq, h = location.hash.slice(1), day = h === "today" ? TODAY : /^\d{4}-\d\d-\d\d$/.test(h) && h >= M[0] + "-01" && h <= TODAY ? h : null;
+  if ($("drawer").open) $("drawer").close(); unhover();
+  if (day) await edition(day);
+  if (my !== seq) return;
+  settle(); scrollTo(0, 0);
+  const to = day ? 2 : 1, a = $("p1"), b = $("p2"); if (to === up) return;
+  up = to; a.hidden = b.hidden = false;
+  if (to === 1 && rows.length) drawDrum();
+  if (first || matchMedia("(prefers-reduced-motion: reduce)").matches) return settle();
+  // The front page is the leaf: it swings on its left edge over page 2, and back again.
+  a.style.zIndex = 2; $("stage").style.perspectiveOrigin = `50% ${innerHeight / 2}px`;
+  const o = { duration: 950, easing: "cubic-bezier(.45,.05,.3,1)", direction: to === 2 ? "normal" : "reverse", fill: "both" };
+  turning = [a.animate([{ transform: "rotateY(0) skewY(0)" }, { transform: "rotateY(-48deg) skewY(-2.5deg)", offset: .5 }, { transform: "rotateY(-92deg) skewY(0)" }], o),
+    a.querySelector(".shade").animate([{ opacity: 0 }, { opacity: 1 }], o), b.querySelector(".shade").animate([{ opacity: 1 }, { opacity: 0 }], o)];
+  // The timer finishes the turn even if the browser has slowed or paused animations.
+  try { await Promise.race([Promise.all(turning.map(x => x.finished)), new Promise(r => setTimeout(r, 1300))]); } catch { return; }  // cancelled by a newer request
+  if (my !== seq) return;
+  settle(); (to === 2 ? $("back") : $("turn")).focus({ preventScroll: true });
+}
+const home = () => { if (location.hash) location.hash = ""; }, today = () => { location.hash = "today"; };
+$("turn").onclick = $("fold").onclick = today; $("back").onclick = home;
+const step = n => { const d = addDay(shownDay, n); location.hash = d >= TODAY ? "today" : d; }; $("dprev").onclick = () => step(-1); $("dnext").onclick = () => step(1);
+addEventListener("hashchange", () => route());
+addEventListener("keydown", e => { if (document.querySelector("dialog[open]") || /INPUT|SELECT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === "ArrowRight" && $("p2").hidden) today(); if (e.key === "ArrowLeft" && $("p1").hidden) home(); });
+let tx = null; $("stage").addEventListener("touchstart", e => { tx = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+$("stage").addEventListener("touchend", e => { if (!tx) return; const dx = e.changedTouches[0].clientX - tx[0], dy = e.changedTouches[0].clientY - tx[1]; tx = null; if (Math.abs(dx) < 90 || Math.abs(dy) > 50) return; if (dx < 0 && $("p2").hidden) today(); if (dx > 0 && $("p1").hidden) home(); });
+$("when").textContent = date(D.last_utc, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+go(mi); route(true);
+</script>
+</body>
+</html>
