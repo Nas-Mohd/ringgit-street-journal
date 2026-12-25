@@ -368,7 +368,10 @@ def cmd_export(_args):
     for f in ("scripts/monitor.py", "scripts/monitor_page.html", "scripts/gdelt_bigquery_scraper.py",
               "scripts/dedup.py", "scripts/fetch_macro.py", "scripts/m2_common.py", "app/molefx.py"):
         shutil.copy(os.path.join(REPO, f), os.path.join(ONLINE, f))
-    for f in ["state.json", "labels.csv", "fx_daily.csv"] + [f"raw/{x}" for x in os.listdir(RAW) if x[0] != "."]:
+    # Once uploaded, the daily job owns the headlines and labels: never overwrite them from here.
+    first = not os.path.isdir(os.path.join(ONLINE, ".git"))
+    data = ["state.json", "labels.csv", "fx_daily.csv"] + [f"raw/{x}" for x in os.listdir(RAW) if x[0] != "."]
+    for f in data if first else []:
         shutil.copy(os.path.join(OUT, f), os.path.join(ONLINE, "data/monitor", f))
     for src, dst in (("refresh.yml", ".github/workflows/refresh.yml"), ("README.md", "README.md"),
                      ("requirements.txt", "requirements.txt"), ("gitignore", ".gitignore")):
