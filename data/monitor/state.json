@@ -100,13 +100,13 @@
    "sha256": "2695cca85026384621632726a61323a642656872e385eaff872974b41ee919a4"
   },
   "2026-12": {
-   "queried_at_utc": "2026-12-29T04:15:24+00:00",
-   "to": "2026-12-29",
-   "rows": 1330,
-   "last_headline_utc": "2026-12-29 04:15:00",
+   "queried_at_utc": "2026-12-30T02:44:35+00:00",
+   "to": "2026-12-30",
+   "rows": 1333,
+   "last_headline_utc": "2026-12-30 02:30:00",
    "final": false,
-   "scan": "4.5 GB (0.004 TiB)",
-   "sha256": "f9c18e4f06777575497de942e62521b01aea7a3e0bf70ae70ccbef9d8202248b"
+   "scan": "4.6 GB (0.004 TiB)",
+   "sha256": "807377ed97a7dbaefcc8bb6a78b90628df3e86cd53ec4e5ba463ad070eef4549"
   }
  }
 }
