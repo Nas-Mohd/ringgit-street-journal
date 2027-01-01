@@ -100,13 +100,22 @@
    "sha256": "2695cca85026384621632726a61323a642656872e385eaff872974b41ee919a4"
   },
   "2026-12": {
-   "queried_at_utc": "2026-12-31T02:46:22+00:00",
+   "queried_at_utc": "2027-01-01T02:47:22+00:00",
    "to": "2026-12-31",
-   "rows": 1337,
-   "last_headline_utc": "2026-12-31 02:45:00",
+   "rows": 1352,
+   "last_headline_utc": "2026-12-31 23:45:00",
    "final": false,
-   "scan": "4.8 GB (0.004 TiB)",
-   "sha256": "54b26e6cf67f52c4ab1de16e8a3860935e21a2d868159845a6c0f43eed566141"
+   "scan": "4.9 GB (0.004 TiB)",
+   "sha256": "ce75fdf5dabc40bcde4a1a36772fef341ec06f6fff42a5d1a094eaaa5f3d7959"
+  },
+  "2027-01": {
+   "queried_at_utc": "2027-01-01T02:47:25+00:00",
+   "to": "2027-01-01",
+   "rows": 26,
+   "last_headline_utc": "2027-01-01 02:45:00",
+   "final": false,
+   "scan": "0.0 GB (0.000 TiB)",
+   "sha256": "cec5b8f62fd39fe795266cdda5036b27476828119b4bd81f8df9269dacbc4526"
   }
  }
 }
